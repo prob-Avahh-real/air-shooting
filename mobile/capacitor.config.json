@@ -1,0 +1,20 @@
+{
+  "appId": "com.skat.airshooting",
+  "appName": "空气射击",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#10160f"
+    }
+  }
+}

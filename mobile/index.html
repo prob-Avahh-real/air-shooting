@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10160f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>空气射击</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --ink: #10160f;
+      --deep: #080c08;
+      --foam: #e8f1e8;
+      --muted: #7a9280;
+      --accent: #c4a35a;
+      --accent-dim: color-mix(in srgb, var(--accent) 28%, transparent);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+    }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: "Noto Sans SC", "Syne", sans-serif;
+      color: var(--foam);
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 12%, var(--accent-dim), transparent 55%),
+        radial-gradient(ellipse 45% 35% at 90% 85%, rgba(70, 110, 70, 0.16), transparent 50%),
+        linear-gradient(168deg, #1a2420 0%, var(--ink) 48%, var(--deep) 100%);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: calc(12px + var(--safe-t)) 14px calc(12px + var(--safe-b));
+      user-select: none;
+      transition: background 0.4s ease;
+    }
+    body[data-weapon="rifle"] {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 12%, var(--accent-dim), transparent 55%),
+        linear-gradient(168deg, #162018 0%, #0e1410 50%, #060a06 100%);
+    }
+    body[data-weapon="shotgun"] {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 12%, var(--accent-dim), transparent 55%),
+        radial-gradient(ellipse 40% 30% at 15% 80%, rgba(180, 90, 40, 0.12), transparent 50%),
+        linear-gradient(168deg, #1e1a14 0%, #14100c 50%, #0a0806 100%);
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .brand {
+      font-family: "Syne", "Noto Sans SC", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.35rem, 5vw, 1.8rem);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      animation: brandIn 0.7s ease-out both;
+    }
+    .brand span {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.14em;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+    .badges { display: flex; flex-direction: column; gap: 6px; }
+    .badge {
+      font-size: 0.66rem;
+      padding: 6px 10px;
+      border: 1px solid rgba(122, 146, 128, 0.35);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(8, 12, 8, 0.5);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .badge.active {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin: 6px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      flex: 0 0 auto;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s;
+    }
+    .tab.active {
+      color: var(--deep);
+      background: var(--accent);
+    }
+    .tab.range.active {
+      background: color-mix(in srgb, var(--accent) 55%, #e8f1e8);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .hud-cell {
+      text-align: center;
+      padding: 7px 4px;
+      border-radius: 12px;
+      background: rgba(8, 12, 8, 0.4);
+      border: 1px solid rgba(122, 146, 128, 0.18);
+    }
+    .hud-cell .v {
+      font-family: "Syne", sans-serif;
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+    }
+    .hud-cell .l {
+      font-size: 0.6rem;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.06em;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .nameplate .name {
+      font-family: "Syne", "Noto Sans SC", sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.4rem, 6vw, 2rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      text-shadow: 0 6px 28px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+    .nameplate .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .range-tag {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    #stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(122, 146, 128, 0.22);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+    }
+    #range {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr 1fr 0.85fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 460px;
+      align-self: center;
+      margin-top: 8px;
+    }
+    .controls button {
+      border: none;
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 14px 8px;
+      border-radius: 16px;
+      cursor: pointer;
+      color: var(--foam);
+      background: rgba(8, 12, 8, 0.55);
+      border: 1px solid rgba(122, 146, 128, 0.28);
+    }
+    .controls button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    #fire-btn {
+      background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+      color: #0a1210;
+      border: none;
+      font-size: 1.02rem;
+      letter-spacing: 0.04em;
+    }
+    #mute-btn.on {
+      color: #ffb4a8;
+      border-color: rgba(255, 180, 168, 0.45);
+    }
+
+    .help {
+      text-align: center;
+      font-size: 0.64rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + var(--safe-b));
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(8, 12, 8, 0.92);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      color: var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 40;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes brandIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 280px), (max-height: 300px) {
+      body { padding: 6px; }
+      .brand { font-size: 0.92rem; }
+      .brand span, .help, .badges, #mute-btn, #round-btn, .nameplate .hint { display: none; }
+      .tabs { margin: 2px 0; }
+      .tab { font-size: 0.6rem; padding: 4px 8px; }
+      .hud { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+      .hud-cell { padding: 4px; }
+      .hud-cell .v { font-size: 0.85rem; }
+      .nameplate .name { font-size: 1.15rem; }
+      .controls { grid-template-columns: 1fr 1.4fr; margin-top: 4px; }
+      #fire-btn, #reload-btn { padding: 10px; font-size: 0.8rem; }
+      #stage { border-radius: 10px; }
+    }
+  </style>
+</head>
+<body data-weapon="pistol">
+  <header class="top">
+    <h1 class="brand">空气射击<span>Air Shooting</span></h1>
+    <div class="badges">
+      <div class="badge" id="ring-badge">戒指 · 点击启用</div>
+      <div class="badge" id="cane-badge">手杖 · 点击启用</div>
+    </div>
+  </header>
+
+  <div class="tabs" id="weapon-tabs" aria-label="武器"></div>
+  <div class="tabs" id="range-tabs" aria-label="靶场"></div>
+
+  <div class="hud" aria-live="polite">
+    <div class="hud-cell"><div class="v" id="score">0</div><div class="l">得分</div></div>
+    <div class="hud-cell"><div class="v" id="ammo">8/8</div><div class="l">弹药</div></div>
+    <div class="hud-cell"><div class="v" id="time">45s</div><div class="l">剩余</div></div>
+    <div class="hud-cell"><div class="v" id="acc">0%</div><div class="l">命中</div></div>
+  </div>
+
+  <div class="meta">
+    <div class="nameplate">
+      <div class="name" id="weapon-name">手枪</div>
+      <div class="hint" id="weapon-hint">快、稳、弹匣大</div>
+    </div>
+    <div>
+      <div class="range-tag" id="range-label">中场</div>
+      <div class="hint" style="text-align:right;font-size:0.62rem;color:var(--muted);margin-top:2px">最佳 <span id="best-score">0</span></div>
+    </div>
+  </div>
+
+  <main id="stage">
+    <canvas id="range" aria-label="射击场画面"></canvas>
+  </main>
+
+  <div class="controls">
+    <button type="button" id="reload-btn">换弹</button>
+    <button type="button" id="fire-btn">开火</button>
+    <button type="button" id="round-btn">新一轮</button>
+    <button type="button" id="mute-btn">静音</button>
+  </div>
+  <p class="help">戒指倾角瞄准 · 甩动静音 · 手杖敲击开火 · 挥动换弹<br>拖动画布瞄准 · 空格开火 · R 换弹 · 1/2/3 武器 · Q/E 靶场 · N 新一轮 · M 静音</p>
+
+  <div id="toast" role="status"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
